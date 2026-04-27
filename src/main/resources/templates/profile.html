@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon profil - TikiPlace</title>
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">TikiPlace</a>
+            <div class="nav-links">
+                <a href="/events">Événements</a>
+                <a href="/reservations/my">Mes réservations</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/users/list">Utilisateurs</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/events/create">Créer événement</a>
+                <a href="/logout">Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="profile-container">
+                <div class="profile-header">
+                    <div class="profile-avatar">
+                        <span class="avatar">👤</span>
+                    </div>
+                    <h1 th:text="${user.firstName} + ' ' + ${user.lastName}">Nom Prénom</h1>
+                    <p class="role" th:text="${user.role}">Rôle</p>
+                </div>
+
+                <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+                <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+                <form th:action="@{/users/update/{id}(id=${user.id})}" method="post" class="profile-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="firstName">Prénom</label>
+                            <input type="text" id="firstName" name="firstName" th:value="${user.firstName}" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="lastName">Nom</label>
+                            <input type="text" id="lastName" name="lastName" th:value="${user.lastName}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email" th:value="${user.email}" required>
+                    </div>
+                    
+                    <div class="password-section">
+                        <h3>Changer le mot de passe</h3>
+                        <p class="password-hint">Laissez vide si vous ne voulez pas changer</p>
+                        
+                        <div class="form-group">
+                            <label for="oldPassword">Ancien mot de passe</label>
+                            <input type="password" id="oldPassword" name="oldPassword" placeholder="••••••••">
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="newPassword">Nouveau mot de passe</label>
+                                <input type="password" id="newPassword" name="newPassword" placeholder="••••••••">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="confirmPassword">Confirmer nouveau mot de passe</label>
+                                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="••••••••">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn-save">Enregistrer</button>
+                        <a href="/" class="btn-cancel">Annuler</a>
+                    </div>
+                </form>
+
+                <div class="profile-info">
+                    <h3>Informations du compte</h3>
+                    <p><strong>Date d'inscription:</strong> <span th:text="${#temporals.format(user.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2024</span></p>
+                    <p><strong>Dernière modification:</strong> <span th:text="${#temporals.format(user.updatedAt, 'dd/MM/yyyy HH:mm')}">01/01/2024</span></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 TikiPlace. Tous droits réservés.</p>
+        </div>
+    </footer>
+</body>
+</html>

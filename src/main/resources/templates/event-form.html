@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:if="${event.id == null}">Créer un événement - TikiPlace</title>
+    <title th:if="${event.id != null}">Modifier l'événement - TikiPlace</title>
+    <link rel="stylesheet" th:href="@{/css/event-form.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">TikiPlace</a>
+            <div class="nav-links">
+                <a href="/events">Événements</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/users/list">Utilisateurs</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/events/create">Créer événement</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/logout}">Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="form-container">
+                <h1 th:if="${event.id == null}">Créer un événement</h1>
+                <h1 th:if="${event.id != null}">Modifier l'événement</h1>
+                
+                <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+                
+                <form th:action="${event.id == null} ? '/events/create' : '/events/update/' + ${event.id}" 
+      th:object="${event}" method="post" class="event-form">
+                    
+                    <div class="form-group">
+                        <label for="title">Titre de l'événement *</label>
+                        <input type="text" id="title" th:field="*{title}" required placeholder="Ex: Concert de Jazz">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="description">Description *</label>
+                        <textarea id="description" th:field="*{description}" rows="5" required placeholder="Décrivez votre événement..."></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="startDate">Date de début *</label>
+                            <input type="datetime-local" id="startDate" th:field="*{startDate}" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="endDate">Date de fin *</label>
+                            <input type="datetime-local" id="endDate" th:field="*{endDate}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="location">Lieu *</label>
+                        <input type="text" id="location" th:field="*{location}" required placeholder="Ex: Salle de concert, Paris">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="maxParticipants">Nombre maximum de places *</label>
+                            <input type="number" id="maxParticipants" th:field="*{maxParticipants}" min="1" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="price">Prix (€) *</label>
+                            <input type="number" id="price" th:field="*{price}" min="0" step="0.01" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn-submit">
+                            <span th:if="${event.id == null}">Créer l'événement</span>
+                            <span th:if="${event.id != null}">Enregistrer les modifications</span>
+                        </button>
+                        <a href="/events" class="btn-cancel">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 TikiPlace. Tous droits réservés.</p>
+        </div>
+    </footer>
+</body>
+</html>

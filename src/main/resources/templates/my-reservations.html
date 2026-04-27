@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes réservations - TikiPlace</title>
+    <link rel="stylesheet" th:href="@{/css/reservations.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">TikiPlace</a>
+            <div class="nav-links">
+                <a href="/events">Événements</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/users/profile/{id}(id=${currentUser.id})}">Mon profil</a>
+                <a sec:authorize="hasRole('USER')" th:href="@{/reservations/my}">Mes réservations</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/logout}">Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="page-header">
+                <h1>Mes réservations</h1>
+                <p>Consultez et gérez vos billets</p>
+            </div>
+
+             <!-- Filtres : Recherche + Menu déroulant Status -->
+            <div class="filters-section">
+                <form method="get" action="/reservations/my" class="filters-form">
+                    <!-- Recherche -->
+                    <div class="filter-group">
+                        <input type="text" name="search" th:value="${search}" placeholder="Rechercher par événement..." class="search-input">
+                    </div>
+                    
+                    <!-- Menu déroulant Status -->
+                    <div class="filter-group">
+                        <select name="status" class="status-select" onchange="this.form.submit()">
+                            <option value="" th:selected="${status == null}">Tous les statuts</option>
+                            <option value="CONFIRMED" th:selected="${status == 'CONFIRMED'}">✅ Confirmées</option>
+                            <option value="CANCELLED" th:selected="${status == 'CANCELLED'}">❌ Annulées</option>
+                            <option value="VIEWED" th:selected="${status == 'VIEWED'}">⏰ Expirées</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="search-btn">
+                        <i class="fas fa-search"></i> Filtrer
+                    </button>
+                    
+                    <a th:href="@{/reservations/my(page=0)}" class="clear-all">
+                        <i class="fas fa-times"></i> Tout effacer
+                    </a>
+                </form>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+            <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+            <div th:if="${reservations != null && !reservations.empty}" class="reservations-list">
+                <div class="reservation-card" th:each="reservation : ${reservations}">
+                   <div class="reservation-status" 
+                        th:classappend="${reservation.status.name() == 'CONFIRMED'} ? 'status-confirmed' : 
+                                        (${reservation.status.name() == 'CANCELLED'} ? 'status-cancelled' : 'status-expired')">
+                        <span th:text="${reservation.status.name() == 'CONFIRMED'} ? 'Confirmée' : 
+                                    (${reservation.status.name() == 'CANCELLED'} ? 'Annulée' : 'Expirée')"></span>
+                    </div>
+                    
+                    <div class="reservation-content">
+                        <h3 th:text="${reservation.event.title}">Titre événement</h3>
+                        
+                        <div class="reservation-details">
+                            <div class="detail-item">
+                                <span class="detail-icon">📅</span>
+                                <div>
+                                    <strong>Date</strong>
+                                    <p th:text="${#temporals.format(reservation.event.startDate, 'dd/MM/yyyy HH:mm')}">Date</p>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-icon">📍</span>
+                                <div>
+                                    <strong>Lieu</strong>
+                                    <p th:text="${reservation.event.location}">Lieu</p>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-icon">🎟️</span>
+                                <div>
+                                    <strong>Nombre de places</strong>
+                                    <p th:text="${reservation.numberOfTickets}">Places</p>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-icon">💰</span>
+                                <div>
+                                    <strong>Total payé</strong>
+                                    <p th:text="${reservation.totalPrice} + ' €'">Prix</p>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-icon">🔖</span>
+                                <div>
+                                    <strong>Référence</strong>
+                                    <p th:text="${reservation.bookingReference}">Référence</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="reservation-actions" th:if="${reservation.status.name() == 'CONFIRMED'}">
+                            <a th:href="@{/reservations/ticket/{id}(id=${reservation.id})}" class="btn-ticket">
+                                <i class="fas fa-qrcode"></i> Voir billet
+                            </a>
+                            <a th:href="@{/reservations/cancel/{id}(id=${reservation.id})}" 
+                               class="btn-cancel" 
+                               onclick="return confirm('Annuler cette réservation ?')">Annuler</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            <div th:if="${totalPages > 0}" class="pagination">
+                <a th:if="${currentPage > 0}" 
+                   th:href="@{/reservations/my(page=${currentPage - 1}, size=${pageSize})}" 
+                   class="page-link">
+                    <i class="fas fa-chevron-left"></i> Précédent
+                </a>
+                
+                <div class="page-numbers">
+                    <span th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
+                        <a th:if="${i == currentPage}" 
+                           th:text="${i + 1}" 
+                           class="page-number active"></a>
+                        <a th:if="${i != currentPage}" 
+                           th:href="@{/reservations/my(page=${i}, size=${pageSize})}" 
+                           th:text="${i + 1}" 
+                           class="page-number"></a>
+                    </span>
+                </div>
+                
+                <a th:if="${currentPage + 1 < totalPages}" 
+                   th:href="@{/reservations/my(page=${currentPage + 1}, size=${pageSize})}" 
+                   class="page-link">
+                    Suivant <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+            
+            <div class="pagination-info" th:if="${totalItems > 0}">
+                Affichage de <span th:text="${reservations.size()}"></span> réservations sur <span th:text="${totalItems}"></span>
+            </div>
+
+            <div th:unless="${reservations != null && !reservations.empty}" class="no-reservations">
+                <div class="empty-state">
+                    <span class="empty-icon">🎫</span>
+                    <h3>Aucune réservation</h3>
+                    <p>Vous n'avez pas encore réservé d'événement</p>
+                    <a href="/events" class="btn-browse">Parcourir les événements</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 TikiPlace. Tous droits réservés.</p>
+        </div>
+    </footer>
+</body>
+</html>

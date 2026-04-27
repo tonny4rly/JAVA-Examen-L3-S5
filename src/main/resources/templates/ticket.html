@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon billet - TikiPlace</title>
+    <link rel="stylesheet" th:href="@{/css/ticket.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">TikiPlace</a>
+            <div class="nav-links">
+                <a href="/events">Événements</a>
+                <a href="/reservations/my">Mes réservations</a>
+                <a href="/logout">Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="ticket-container">
+                <div class="ticket-header">
+                    <h1><i class="fas fa-ticket-alt"></i> Mon billet</h1>
+                    <p>Présentez ce billet à l'entrée de l'événement</p>
+                </div>
+
+                <div class="ticket-card">
+                    <div class="ticket-left">
+                        <div class="event-info">
+                            <h2 th:text="${reservation.event.title}">Titre événement</h2>
+                            <div class="info-row">
+                                <i class="fas fa-calendar"></i>
+                                <span th:text="${#temporals.format(reservation.event.startDate, 'dd/MM/yyyy HH:mm')}">Date</span>
+                            </div>
+                            <div class="info-row">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span th:text="${reservation.event.location}">Lieu</span>
+                            </div>
+                            <div class="info-row">
+                                <i class="fas fa-users"></i>
+                                <span th:text="${reservation.numberOfTickets} + ' place(s)'">Places</span>
+                            </div>
+                            <div class="info-row">
+                                <i class="fas fa-euro-sign"></i>
+                                <span th:text="${reservation.totalPrice} + ' €'">Total</span>
+                            </div>
+                            <div class="info-row">
+                                <i class="fas fa-barcode"></i>
+                                <span class="reference" th:text="${reservation.bookingReference}">Référence</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ticket-right">
+                        <div th:if="${qrCode != null}" class="qr-code">
+                            <img th:src="'data:image/png;base64,' + ${qrCode}" alt="QR Code">
+                        </div>
+                        <div th:unless="${qrCode != null}" class="qr-error">
+                            <i class="fas fa-qrcode"></i>
+                            <p>QR Code non disponible</p>
+                        </div>
+                        <p class="qr-text">Scannez ce QR code à l'entrée</p>
+                    </div>
+                </div>
+
+                <div class="ticket-actions">
+                    <button onclick="window.print()" class="btn-print">
+                        <i class="fas fa-print"></i> Imprimer
+                    </button>
+                    <a href="/reservations/my" class="btn-back">
+                        <i class="fas fa-arrow-left"></i> Retour
+                    </a>
+                </div>
+
+                <div class="ticket-footer">
+                    <p><i class="fas fa-info-circle"></i> Ce billet est nominatif. Merci de vous munir d'une pièce d'identité.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 TikiPlace. Tous droits réservés.</p>
+        </div>
+    </footer>
+</body>
+</html>

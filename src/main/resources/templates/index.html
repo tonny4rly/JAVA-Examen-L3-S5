@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikiPlace - Réservation d'Événements</title>
+    <link rel="stylesheet" th:href="@{/css/index.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">TikiPlace</a>
+            <div class="nav-links">
+                <a href="/events">Événements</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/users/profile/{id}(id=${currentUser.id})}">Mon profil</a>
+                <a sec:authorize="hasRole('USER')" href="/reservations/my">Mes réservations</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/users/list">Utilisateurs</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/events/create">Créer événement</a>
+                <a sec:authorize="!isAuthenticated()" href="/users/login">Connexion</a>
+                <a sec:authorize="!isAuthenticated()" href="/users/register">Inscription</a>
+                <a sec:authorize="isAuthenticated()" href="/logout">Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="hero-content">
+            <h1>Réservez vos événements préférés</h1>
+            <p>Découvrez et réservez les meilleurs événements près de chez vous</p>
+            <a href="/events" class="btn-primary">Voir les événements</a>
+        </div>
+    </header>
+
+    <section class="features">
+        <div class="container">
+            <h2>Pourquoi choisir TikiPlace ?</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🎫</div>
+                    <h3>Réservation facile</h3>
+                    <p>Réservez en quelques clics</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔒</div>
+                    <h3>Paiement sécurisé</h3>
+                    <p>Transactions 100% sécurisées</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📱</div>
+                    <h3>Mobile friendly</h3>
+                    <p>Accédez partout, tout le temps</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="events-preview">
+        <div class="container">
+            <h2>Événements à venir</h2>
+            <div class="events-grid" th:if="${events != null && !events.empty}">
+                <div class="event-card" th:each="event : ${events}">
+                    <div class="event-card-content">
+                        <h3 th:text="${event.title}">Titre événement</h3>
+                        <p class="event-date" th:text="${#temporals.format(event.startDate, 'dd/MM/yyyy HH:mm')}">Date</p>
+                        <p class="event-location" th:text="${event.location}">Lieu</p>
+                        <p class="event-price" th:text="${event.price} + ' €'">Prix</p>
+                        <a th:href="@{/events/{id}(id=${event.id})}" class="btn-secondary">Voir détails</a>
+                    </div>
+                </div>
+            </div>
+            <div th:unless="${events != null && !events.empty}" class="no-events">
+                <p>Aucun événement disponible pour le moment</p>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 TikiPlace. Tous droits réservés.</p>
+        </div>
+    </footer>
+</body>
+</html>

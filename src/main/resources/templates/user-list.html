@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des utilisateurs - TikiPlace</title>
+    <link rel="stylesheet" th:href="@{/css/user-list.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">TikiPlace</a>
+            <div class="nav-links">
+                <a href="/events">Événements</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/users/profile/{id}(id=${currentUser.id})}">Mon profil</a>
+                <a href="/users/list">Utilisateurs</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/events/create">Créer événement</a>
+                <a href="/logout">Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="page-header">
+                <h1>Gestion des utilisateurs</h1>
+                <p>Liste de tous les utilisateurs inscrits</p>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+            <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+            <div class="users-table-container">
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nom complet</th>
+                            <th>Email</th>
+                            <th>Rôle</th>
+                            <th>Date d'inscription</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="user : ${users}">
+                            <td th:text="${user.id}">1</td>
+                            <td th:text="${user.firstName} + ' ' + ${user.lastName}">John Doe</td>
+                            <td th:text="${user.email}">john@example.com</td>
+                            <td>
+                                <span class="role-badge" th:classappend="${user.role == 'ADMIN'} ? 'role-admin' : (${user.role == 'ORGANIZER'} ? 'role-organizer' : 'role-user')" 
+                                      th:text="${user.role}">USER</span>
+                            </td>
+                            <td th:text="${#temporals.format(user.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2024</td>
+                            <td class="actions">
+                                <a th:href="@{/users/profile/{id}(id=${user.id})}" class="btn-view">Voir</a>
+                                <a th:if="${user.role != 'ADMIN'}" th:href="@{/users/delete/{id}(id=${user.id})}" 
+                                   class="btn-delete" 
+                                   onclick="return confirm('Supprimer cet utilisateur ?')">Supprimer</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 TikiPlace. Tous droits réservés.</p>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Événements - TikiPlace</title>
+    <link rel="stylesheet" th:href="@{/css/events.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">TikiPlace</a>
+            <div class="nav-links">
+                <a href="/events">Événements</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/users/list">Utilisateurs</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/users/profile/{id}(id=${currentUser.id})}">Mon profil</a>
+                <a sec:authorize="hasRole('USER')" href="/reservations/my">Mes réservations</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/events/create">Créer événement</a>
+                <a sec:authorize="!isAuthenticated()" href="/users/login">Connexion</a>
+                <a sec:authorize="!isAuthenticated()" href="/users/register">Inscription</a>
+                <a sec:authorize="isAuthenticated()" href="/logout">Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="page-header">
+                <h1>Événements</h1>
+                <p>Découvrez tous les événements disponibles</p>
+            </div>
+
+            <div class="search-section">
+                <form method="get" action="/events" class="search-form">
+                    <input type="hidden" name="status" th:value="${status}">
+                    <input type="text" name="search" th:value="${search}" placeholder="Rechercher un événement..." class="search-input">
+                    <button type="submit" class="search-btn">
+                        🔍 Rechercher
+                    </button>
+                    <a th:if="${search != null && !search.isEmpty()}" th:href="@{/events(status=${status}, page=0)}" class="clear-search">
+                        ✖ Effacer
+                    </a>
+                </form>
+            </div>
+
+            <!-- Onglets -->
+            <div sec:authorize="hasRole('ADMIN')" class="tabs">
+                <a th:href="@{/events(status=${null}, page=0)}" th:classappend="${status == null} ? 'tab-active' : ''" class="tab">Tous</a>
+                <a th:href="@{/events(status='PUBLISHED', page=0)}" th:classappend="${status == 'PUBLISHED'} ? 'tab-active' : ''" class="tab">Publiés</a>
+                <a th:href="@{/events(status='DRAFT', page=0)}" th:classappend="${status == 'DRAFT'} ? 'tab-active' : ''" class="tab">Brouillons</a>
+                <a th:href="@{/events(status='CANCELLED', page=0)}" th:classappend="${status == 'CANCELLED'} ? 'tab-active' : ''" class="tab">Annulés</a>
+                <a th:href="@{/events(status='COMPLETED', page=0)}" th:classappend="${status == 'COMPLETED'} ? 'tab-active' : ''" class="tab">Terminés</a>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+            <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+            <!-- Grille des événements -->
+            <div th:if="${events != null && !events.empty}" class="events-grid">
+                <div class="event-card" th:each="event : ${events}">
+                    <div th:class="'event-badge ' + 
+                    (${event.status.name() == 'PUBLISHED'} ? 'badge-published' : 
+                    (${event.status.name() == 'DRAFT'} ? 'badge-draft' : 
+                    (${event.status.name() == 'CANCELLED'} ? 'badge-cancelled' : 'badge-completed')))">
+                        <span th:text="${event.status.name() == 'PUBLISHED'} ? 'Publié' : 
+                            (${event.status.name() == 'DRAFT'} ? 'Brouillon' : 
+                            (${event.status.name() == 'CANCELLED'} ? 'Annulé' : 'Terminé'))"></span>
+                    </div>
+                    <div class="event-card-content">
+                        <h3 th:text="${event.title}">Titre</h3>
+                        <p class="event-description" th:text="${event.description}">Description</p>
+                        <div class="event-info">
+                            <span class="event-date">📅 <span th:text="${#temporals.format(event.startDate, 'dd/MM/yyyy HH:mm')}">Date</span></span>
+                            <span class="event-location">📍 <span th:text="${event.location}">Lieu</span></span>
+                        </div>
+                        <div class="event-stats">
+                            <span>👥 
+                                <span th:if="${event.currentParticipants < event.maxParticipants}" 
+                                    th:text="${event.currentParticipants} + '/' + ${event.maxParticipants}">
+                                </span>
+                                <span th:if="${event.currentParticipants >= event.maxParticipants}" 
+                                    class="sold-out">
+                                    Sold Out
+                                </span>
+                            </span>
+                            <span class="event-price" th:text="${event.price} + ' €'">Prix</span>
+                        </div>
+                        <div class="event-actions">
+                            <a th:href="@{/events/{id}(id=${event.id})}" class="btn-details">Voir détails</a>
+                            <a sec:authorize="hasRole('USER')" 
+                               th:if="${event.status.name() == 'PUBLISHED'} && ${event.currentParticipants} < ${event.maxParticipants}" 
+                               th:href="@{/reservations/book(eventId=${event.id})}" 
+                               class="btn-book">Réserver</a>
+                            <a sec:authorize="hasRole('ADMIN')" 
+                               th:if="${event.status.name() == 'DRAFT'}" 
+                               th:href="@{/events/publish/{id}(id=${event.id})}" 
+                               class="btn-publish">Publier</a>
+                            <a sec:authorize="hasRole('ADMIN')" 
+                               th:if="${event.status.name() == 'PUBLISHED'}" 
+                               th:href="@{/events/cancel/{id}(id=${event.id})}" 
+                               class="btn-cancel" 
+                               onclick="return confirm('Annuler cet événement ?')">Annuler</a>
+                            <a sec:authorize="hasRole('ADMIN')" 
+                               th:href="@{/events/edit/{id}(id=${event.id})}" 
+                               class="btn-edit">Modifier</a>
+                            <a sec:authorize="hasRole('ADMIN')" 
+                               th:href="@{/events/delete/{id}(id=${event.id})}" 
+                               class="btn-delete" 
+                               onclick="return confirm('Supprimer cet événement ?')">Supprimer</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:unless="${events != null && !events.empty}" class="no-events">
+                <p>Aucun événement trouvé</p>
+            </div>
+
+            <!-- Pagination -->
+            <div th:if="${totalPages > 0}" class="pagination">
+                <a th:if="${currentPage > 0}" 
+                   th:href="@{/events(page=${currentPage - 1}, size=${pageSize}, status=${status})}" 
+                   class="page-link">
+                    <i class="fas fa-chevron-left"></i> Précédent
+                </a>
+                
+                <div class="page-numbers">
+                    <span th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
+                        <a th:if="${i == currentPage}" 
+                           th:text="${i + 1}" 
+                           class="page-number active"></a>
+                        <a th:if="${i != currentPage}" 
+                           th:href="@{/events(page=${i}, size=${pageSize}, status=${status})}" 
+                           th:text="${i + 1}" 
+                           class="page-number"></a>
+                    </span>
+                </div>
+                
+                <a th:if="${currentPage + 1 < totalPages}" 
+                   th:href="@{/events(page=${currentPage + 1}, size=${pageSize}, status=${status})}" 
+                   class="page-link">
+                    Suivant <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+            
+            <div class="pagination-info" th:if="${totalItems > 0}">
+                Affichage de <span th:text="${events.size()}"></span> événements sur <span th:text="${totalItems}"></span>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 TikiPlace. Tous droits réservés.</p>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${event.title} + ' - TikiPlace'">Détails événement - TikiPlace</title>
+    <link rel="stylesheet" th:href="@{/css/event-details.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">TikiPlace</a>
+            <div class="nav-links">
+                <a href="/events">Événements</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/users/list">Utilisateurs</a>
+                <a sec:authorize="hasRole('USER')" href="/reservations/my">Mes réservations</a>
+                <a sec:authorize="!isAuthenticated()" href="/users/login">Connexion</a>
+                <a sec:authorize="!isAuthenticated()" href="/users/register">Inscription</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/users/profile/{id}(id=${currentUser.id})}">Mon profil</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/events/create">Créer événement</a>
+                <a sec:authorize="isAuthenticated()" href="/logout">Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- En-tête événement -->
+            <div class="event-header">
+                <div class="event-status" 
+                th:classappend="${event.status.name() == 'PUBLISHED'} ? 'status-published' : 
+                                (${event.status.name() == 'DRAFT'} ? 'status-draft' : 
+                                (${event.status.name() == 'CANCELLED'} ? 'status-cancelled' : 'status-expired'))">
+                <span th:text="${event.status.name() == 'PUBLISHED'} ? 'Publié' : 
+                            (${event.status.name() == 'DRAFT'} ? 'Brouillon' : 
+                            (${event.status.name() == 'CANCELLED'} ? 'Annulé' : 'Terminé'))"></span>
+                </div>
+                <h1 th:text="${event.title}">Titre événement</h1>
+            </div>
+
+            <!-- Détails événement -->
+            <div class="event-details-grid">
+                <div class="event-info-card">
+                    <h3>Informations</h3>
+                    <div class="info-item">
+                        <span class="info-icon">📅</span>
+                        <div>
+                            <strong>Date et heure</strong>
+                            <p th:text="${#temporals.format(event.startDate, 'dd MMMM yyyy à HH:mm')}">Date</p>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-icon">📍</span>
+                        <div>
+                            <strong>Lieu</strong>
+                            <p th:text="${event.location}">Lieu</p>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-icon">💰</span>
+                        <div>
+                            <strong>Prix</strong>
+                            <p th:text="${event.price} + ' €'">Prix</p>
+                        </div>
+                    </div>
+                   <div class="info-item">
+                        <span class="info-icon">👥</span>
+                        <div>
+                            <strong>Places disponibles</strong>
+                            <p th:if="${event.currentParticipants < event.maxParticipants}">
+                                <span th:text="${event.maxParticipants - event.currentParticipants}"></span> / 
+                                <span th:text="${event.maxParticipants}"></span> places disponibles
+                            </p>
+                            <p th:if="${event.currentParticipants >= event.maxParticipants}" class="sold-out">
+                                Sold Out ( <span th:text="${event.maxParticipants}"></span> places)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="event-description-card">
+                    <h3>Description</h3>
+                    <p th:text="${event.description}">Description détaillée</p>
+                    
+                    <div class="organizer-info">
+                        <strong>Organisé par</strong>
+                        <p th:text="${event.organizer.firstName} + ' ' + ${event.organizer.lastName}">Organisateur</p>
+                    </div>
+
+                    <div class="booking-section" th:if="${event.status.name() == 'PUBLISHED'}">
+                        <div sec:authorize="hasRole('USER')" th:if="${event.status.name() == 'PUBLISHED' and event.currentParticipants < event.maxParticipants}">
+                            <h4>Réserver</h4>
+                            <form th:action="@{/reservations/book}" method="post" class="booking-form">
+                                <input type="hidden" name="eventId" th:value="${event.id}">
+                                <div class="form-group">
+                                    <label for="numberOfTickets">Nombre de places</label>
+                                    <input type="number" id="numberOfTickets" name="numberOfTickets" min="1" th:max="${event.maxParticipants - event.currentParticipants}" value="1" required>
+                                </div>
+                                <button type="submit" class="btn-book">Réserver maintenant</button>
+                            </form>
+                        </div>
+                        <div sec:authorize="!isAuthenticated()">
+                            <div class="login-prompt">
+                                <p>Connectez-vous pour réserver cet événement</p>
+                                <a href="/users/login" class="btn-login">Se connecter</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABLEAU DES RÉSERVATIONS - UNIQUEMENT POUR ADMIN -->
+            <div sec:authorize="hasRole('ADMIN')" class="reservations-section">
+                <h3><i class="fas fa-list"></i> Liste des réservations</h3>
+                
+                <div th:if="${reservations != null && !reservations.empty}" class="reservations-table-container">
+                    <table class="reservations-table">
+                        <thead>
+                            <tr>
+                                <th>Référence</th>
+                                <th>Client</th>
+                                <th>Email</th>
+                                <th>Places</th>
+                                <th>Total</th>
+                                <th>Date réservation</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="res : ${reservations}">
+                                <td th:text="${res.bookingReference}">REF123</td>
+                                <td th:text="${res.user.firstName} + ' ' + ${res.user.lastName}">Nom Client</td>
+                                <td th:text="${res.user.email}">email@example.com</td>
+                                <td th:text="${res.numberOfTickets}">2</td>
+                                <td th:text="${res.totalPrice} + ' €'">50 €</td>
+                                <td th:text="${#temporals.format(res.bookingDate, 'dd/MM/yyyy HH:mm')}">01/01/2024</td>
+                                <td>
+                                    <span class="status-badge" 
+                                        th:classappend="${res.status.name() == 'CONFIRMED'} ? 'status-confirmed' : 
+                                                        (${res.status.name() == 'CANCELLED'} ? 'status-cancelled' : 'status-expired')">
+                                        <span th:text="${res.status.name() == 'CONFIRMED'} ? 'Confirmée' : 
+                                                    (${res.status.name() == 'CANCELLED'} ? 'Annulée' : 'Expirée')"></span>
+                                    </span>
+                                </td>
+                            </td>
+                        </tbody>
+                    </table>
+                    
+                    <!-- Pagination -->
+                    <div th:if="${totalPages > 0}" class="pagination">
+                        <a th:if="${currentPage > 0}" th:href="@{/events/{id}(id=${event.id}, page=${currentPage - 1})}" class="page-link">
+                            <i class="fas fa-chevron-left"></i> Précédent
+                        </a>
+                        <span class="page-info">Page <span th:text="${currentPage + 1}"></span> / <span th:text="${totalPages}"></span></span>
+                        <a th:if="${currentPage + 1 < totalPages}" th:href="@{/events/{id}(id=${event.id}, page=${currentPage + 1})}" class="page-link">
+                            Suivant <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div th:unless="${reservations != null && !reservations.empty}" class="no-reservations">
+                    <p><i class="fas fa-info-circle"></i> Aucune réservation pour cet événement</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 TikiPlace. Tous droits réservés.</p>
+        </div>
+    </footer>
+</body>
+</html>
